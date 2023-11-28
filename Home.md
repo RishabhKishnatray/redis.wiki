@@ -1,5 +1,7 @@
 <div align="center">
-  <img src="https://github.com/opstree/OT-Microservices-Training/raw/master/static/logo.svg" height="249" width="255">
+  <img src="
+![image](https://github.com/RishabhKishnatray/redis/assets/89369743/3825d3a2-0c90-4ed5-9974-fcca0e382ab8)
+" height="249" width="255">
   <h1>OT-Microservices</h1>
 </div>
 
