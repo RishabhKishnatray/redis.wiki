@@ -1,61 +1,191 @@
 <div align="center">
-  <img src="https://upload.wikimedia.org/wikipedia/en/thumb/6/6b/Redis_Logo.svg/1200px-Redis_Logo.svg.png" height="120" width="400">
-  <h1>OT-Microservices</h1>
+  <img src="https://upload.wikimedia.org/wikipedia/en/thumb/6/6b/Redis_Logo.svg/1200px-Redis_Logo.svg.png" height="135" width="400">
 </div>
 
-Loaded microservice applications for doing different kinds of POC. This is a sample Employee System which is designed to understand the microservices nature and behavior.
+# Introduction
+In Redis, master-slave replication is a feature that allows you to create copies (slaves) of a Redis database from a primary instance (master). This replication mechanism is useful for various purposes, including data redundancy, load balancing, and high availability
 
-## Purpose
+## Master Node
 
-The purpose of creating this application is to provide an individual, a holistic idea of microservice architecture, it's working, and its setup.
+* The master node is the primary Redis instance that holds the original dataset.
+* It accepts write operations and serves as the source of truth for the data.
 
-## Preliminary
+## Slave Node
 
-- Please work in a group
-    - If we are remote, we have break out rooms!
-    - We will be running a lot of instances
-    - Dev-ops is maddening
-- We will let a fun service decide your teamname: http://creativityforyou.com/combomaker.html
-- Select a leader of your group, they will need a public Github account and generate a token
-- The leader should provide a token to the administrator, via virtual chat, slack, or email
+* Slave nodes are copies of the master node. They replicate the data from the master.
+* Slaves are read-only by default, meaning they can handle read operations but not write operations.
 
-## Applications
+## Replication Process:
 
-These are a few microservices that are getting used in this complete project.
+* The master node continuously sends a stream of commands to its slave nodes, keeping them updated with the latest changes to the dataset.
+* The replication process occurs asynchronously, and slaves might lag behind the master, but they eventually catch up.
 
-|**Application Name**|**Default Port**|**Dependency**|**Language**|**Description**|
-|--------------------|----------------|------------|--------------|---------------|
-| [attendance](./attendance) | 8081 | MySQL | <img src="https://cdn.worldvectorlogo.com/logos/gopher.svg" height="32" width="32"> | Attendance is a microservice which is designed in Golang to manage employee's attendance information. |
-| [employee](./employee) | 8083 | Elasticsearch | <img src="https://cdn.worldvectorlogo.com/logos/gopher.svg" height="32" width="32"> | Employee microservice is also designed in Golang to manage employee's information. |
-| [salary](./salary) | 8082 | Elasticsearch | <img src="https://cdn.worldvectorlogo.com/logos/gopher.svg" height="32" width="32"> | Salary is also a golang based application which creates and manages employee's salary information. |
-| [notification](./notification) | - | SMTP Server | <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Python-logo-notext.svg/1200px-Python-logo-notext.svg.png" height="32" width="32"> | Notification is a scheduled service which gets used to send mail notifications to employees. |
-| [frontend](./frontend) | 5000 | Gateway | <img src="https://www.vectorlogo.zone/logos/reactjs/reactjs-icon.svg" height="32" width="32"> | Frontend is written in ReactJS and gets served using nginx proxy, config can be found [here](./webserver) |
-| [gateway](./gateway) | 8080 | <ul><li>attendance</li><li>employee</li><li>salary</li><li>notification</li></ul> | <img src="https://www.vectorlogo.zone/logos/java/java-icon.svg" height="32" width="32"> | Gateway is a springboot based API gateway which manages the routing between applications. |
-| [webserver](./webserver) | 80 | frontend | <img src="https://cdn.worldvectorlogo.com/logos/gopher.svg" height="32" width="32"> | Webserver is a nginx based proxy which proxies the frontend application. |
+## Use Cases:
 
-For further information about the component, you can click on the application.
+* High Availability: If the master node fails, one of the slaves can be promoted to a master, ensuring continuity of service.
+* Load Balancing:    Distribute read operations among multiple slave nodes, reducing the load on the master node.
+* Data Redundancy:   Protect against data loss by having multiple copies of the dataset.
 
-## Databases
 
-These applications are using two kinds of databases, one is structured and the other is non-structured.
+# Redis Master Setup
+For setup Redis master you need to install some dependency on you server
 
-|**Application Name**|**Default Port**|**Dependency**|**Description**|
-|--------------------|----------------|--------------|---------------|
-| [elastic](./elastic) | 9092 | - | Elasticsearch is being used as a non-structured database which manages the employee's information and salary. |
-| [mysql](./mysql) | 3306 | - | MySQL is getting used for a structured database which manages the employee's attendance information. |
+## Download dependency of redis
+Download Redis GPG key, which is used for package verification and security.
+```
+curl -fsSL https://packages.redis.io/gpg | sudo gpg --dearmor -o /usr/share/keyrings/redis-archive-keyring.gpg
+```
+Add the Redis repository
+```
+echo "deb [signed-by=/usr/share/keyrings/redis-archive-keyring.gpg] https://packages.redis.io/deb $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/redis.list
+```
 
-For further information, click on the DB.
+## Install the Redis package from the repository
+```
+sudo apt-get update
+sudo apt-get install redis -y
+```
 
-## Architecture
+## After installing the redis, Now you can check the redis installation by login into the redis-cli
+```
+sudo systemctl start redis-server
+redis-cli ping
+```
 
-The architecture of the complete microservice interaction looks like this:-
+## Check Redis Version
+```
+redis-server --version
+```
 
-<div align="center">
-  <img src="https://github.com/opstree/OT-Microservices-Training/raw/master/static/architecture.png">
-</div>
+## Redis Master Configuration
 
-## Screenshot
+To configure redis master you need to edit Redis configuration file and it is usually located at "/etc/redis/redis.conf" on Linux systems. You can edit this file to modify various settings, such as port and binding address and more.
+```
+sudo nano /etc/redis/redis.conf
+```
+Locate the line “protected-mode” and Change the values of the protected-mode
+```
+protected-mode no
+```
+Locate the line “bind 127.0.0.1 ::1” & Change the entering IP address by the values of the connections you want the Redis server to listen for
+```              
+bind <Master_IP>
+```
 
-<div align="center">
-  <img src="https://github.com/opstree/OT-Microservices-Training/raw/master/static/frontend.png">
-</div>
+Once you are done making changes, save and close the file. Then restart the Redis service to apply the changes:
+```
+sudo systemctl restart redis-server
+```
+
+***
+# Redis slave Setup
+For setup slave you can to perform the same steps like master but the configuration file settings are different 
+
+## Redis Slave Configuration
+To configure redis slave you need to edit Redis configuration file and it is usually located at "/etc/redis/redis.conf " on Linux systems. You can edit this file to modify various settings, such as port and binding address and more.
+Locate the line “protected-mode” and Change the values of the protected-mode
+```
+protected-mode no
+```
+Locate the line “bind 127.0.0.1 ::1” & replicaof 127.0.0.0 6379 and Change the entering IP address by the values of the connections you want the Redis server to listen for
+```              
+bind <Slave_Ip>
+replicaof <masterip> <masterport>
+```
+After changing the parameter values in the configuration file now we need to restart the redis server as follows.
+```
+sudo systemctl restart redis-server.service
+```
+***
+# Validation of Redis Data Replication  Write on Master, Read on Slave
+
+Beform perform this you should ensure that Redis master-slave is correctly configured.
+Run the below command on both the master and slave servers to check their status:
+```
+redis-cli ping
+```
+You should receive a "PONG" response from both servers, indicating that they are running.
+
+## Check Replication Status:
+You can check the replication status by using the following command on the slave server:
+```
+redis-cli info replication
+```
+Look for the role field in the output. It should be "slave," and the master_host and master_port fields should contain the correct information about the master.
+
+## Write Data to the Master Node
+Use a Redis  command-line interface to connect to the Redis master node.
+
+Example command for writing data:
+```
+redis-cli -h master_ip -p master_port
+SET key value
+```
+
+## Read Data from the Slave Node
+Connect to the Redis slave node using a Redis  command-line interface.
+
+Example command for reading data:
+```
+redis-cli -h slave_ip -p slave_port
+GET key
+```
+
+Confirm that the data read from the slave node matches the data written to the master. The value retrieved from the slave should be the same as the one written to the master.
+***
+# Manual Failover in Redis: Promoting a Slave to Master
+Perform a manual failover in Redis by stopping the original master node, promoting a slave node to become the new master
+
+Stop the Redis Master Node
+```
+redis-cli -h master_ip -p master_port SHUTDOWN
+```
+## Verify New Master Status
+Check the status of the new master node to ensure it has taken over:
+```
+redis-cli -h <new_master_ip> -p <new_master_port>
+INFO replication
+```
+## Reconfigure the Original Master as a Slave
+Update the configuration of the original master to replicate from the new master
+```
+redis-cli -h <original_master_ip> -p <original_master_port>
+SLAVEOF <new_master_ip> <new_master_port>
+```
+
+## Verify Replication Status
+Check the replication status to ensure that the original master is successfully replicating from the new master  
+```
+redis-cli -h <original_master_ip> -p <original_master_port>
+INFO replication
+```
+*** 
+# Conclusion
+While manual failover is a straightforward process, it might not be the most efficient or automated solution, especially in a production environment where high availability is crucial. Redis Sentinel is specifically designed to address this need by providing automated monitoring and failover capabilities
+
+## Install Sentinel 
+Install Redis Sentinel on all redis servers using below commands:
+```
+sudo apt install redis-sentinel
+sudo systemctl enable redis-sentinel
+```
+
+## Configure Redis Sentinel
+This section demonstrates how to configure the "/etc/redis/sentinel.conf" file to monitor the master server. On both servers, add this configuration file at the following path: `/etc/redis/sentinel.conf`.
+```
+sudo nano /etc/redis/sentinel.conf
+sentinel monitor mymaster <MASTER_NODE_IP> 6379 <quorum>
+sentinel down-after-milliseconds mymaster 30000           
+sentinel failover-timeout mymaster 60000
+sentinel parallel-syncs mymaster 1
+```
+## Check the Redis Setup
+Retrieve information about the replication configuration and status of a Redis server. When you run the following command:
+```
+redis-cli
+info replication
+```
+## To run the command redis-server /etc/redis/sentinel.conf --sentinel on both servers to monitor the master Redis server.
+```
+redis-server /etc/redis/sentinel.conf --sentinel
+```
