@@ -1,1 +1,2 @@
-For setup Redis master you need to install some dependency on you server
+# Redis Master Setup
+To setup Redis master you need to install some dependency on your server
